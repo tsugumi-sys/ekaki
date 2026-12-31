@@ -7,6 +7,8 @@
 
 Define pixel art and animations in JSON. Preview them in your terminal or export them as GIFs.
 
+[View both animations at full size](examples/README.md)
+
 ## Install
 
 ```sh
