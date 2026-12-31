@@ -2,7 +2,7 @@
 
 ![Pixel art animation of a beer being poured into a glass](examples/lager.gif)
 
-Play GIFs and create pixel animations in your terminal.
+Define pixel art and animations in JSON. Preview them in your terminal or export them as GIFs.
 
 ## Install
 
@@ -11,19 +11,6 @@ brew install tsugumi-sys/tap/ekaki
 ```
 
 To build from source with Go 1.22 or later, run `go build -o ekaki ./cmd/ekaki` and use `./ekaki` in the commands below.
-
-## Basic commands
-
-```sh
-ekaki play examples/lager.gif --loop
-ekaki view examples/lager.gif --frame 55
-ekaki new art.json 16x16
-ekaki validate art.json
-ekaki info art.json
-ekaki export art.json art.png --scale 4
-```
-
-Frame numbers start at zero. Press Ctrl+C to stop playback.
 
 ## Define frames in JSON
 
@@ -44,9 +31,25 @@ Save this as `dot.json` to move a gold dot back and forth every 300 milliseconds
 
 Each frame sets its `duration` in milliseconds and lists rows of `pixels` from top to bottom. Each number is a zero-based index into the shared palette of `#RRGGBBAA` colors.
 
+Preview the animation in your terminal. With `--watch`, playback restarts whenever you save changes. Press Ctrl+C to stop.
+
 ```sh
 ekaki play dot.json --loop --watch --scale 8
-ekaki export dot.json dot.gif --scale 8
 ```
 
-With `--watch`, playback restarts whenever you save changes.
+Export the animation as a GIF or save the first frame as a PNG.
+
+```sh
+ekaki export dot.json dot.gif --scale 8
+ekaki export dot.json dot.png --frame 0 --scale 8
+```
+
+## Other commands
+
+| Command | What it does |
+| --- | --- |
+| `ekaki new art.json 16x16` | Create a blank 16×16 canvas. |
+| `ekaki validate dot.json` | Check the JSON for errors. |
+| `ekaki info dot.json` | Show dimensions, frame count, duration, and color count. |
+| `ekaki view dot.json --frame 1 --scale 8` | Preview the second frame. |
+| `ekaki play examples/lager.gif --loop` | Play the demo from the repository. |

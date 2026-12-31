@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"image/gif"
 	"io"
 	"os"
 	"path/filepath"
@@ -136,20 +137,35 @@ func TestWatchRecoversAfterIncompleteSave(t *testing.T) {
 	}
 }
 
-func TestBeerFrame(t *testing.T) {
-	dir := t.TempDir()
-	src := filepath.Join("..", "..", "examples", "beer.json")
-	got := invoke(t, "view", src, "--width", "120")
-	if strings.Count(got, "\n") != 60 || strings.Count(got, "▀") != 120*60 {
-		t.Fatal("expected 120 x 60 cells")
+func TestLagerFrame(t *testing.T) {
+	// Decode just the first frame to keep the round trip small.
+	f, err := os.Open(filepath.Join("..", "..", "examples", "lager.gif"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	out := filepath.Join(dir, "beer.gif")
+	defer f.Close()
+	frame, err := gif.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	still := filepath.Join(dir, "frame.gif")
+	if err := writeFile(still, func(w io.Writer) error { return gif.Encode(w, frame, nil) }); err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(dir, "frame.json")
+	invoke(t, "import", still, src)
+	got := invoke(t, "view", src, "--width", "120")
+	if strings.Count(got, "\n") != 40 || strings.Count(got, "▀") != 120*40 {
+		t.Fatal("expected 120 x 40 cells")
+	}
+	out := filepath.Join(dir, "exported.gif")
 	invoke(t, "export", src, out)
-	restored := filepath.Join(dir, "beer.json")
+	restored := filepath.Join(dir, "restored.json")
 	invoke(t, "import", out, restored)
 	for _, path := range []string{src, restored} {
 		info := invoke(t, "info", path)
-		if !strings.Contains(info, "Size: 627x627\nFrames: 1") {
+		if !strings.Contains(info, "Size: 768x512\nFrames: 1") {
 			t.Fatal(info)
 		}
 	}

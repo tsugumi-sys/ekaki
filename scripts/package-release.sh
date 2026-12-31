@@ -14,7 +14,7 @@ trap 'rm -rf "$work"' EXIT
 
 cat > "$work/ekaki.rb" <<EOF
 class Ekaki < Formula
-  desc "Play GIFs and JSON pixel animations in the terminal"
+  desc "Render pixel art from JSON in the terminal or as a GIF"
   homepage "$repo"
   version "$version"
 EOF

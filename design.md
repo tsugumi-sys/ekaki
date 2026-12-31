@@ -137,13 +137,13 @@ JSONを使用する。ファイル全体で共通のカラーパレットを持�
 
 | Command | Description | Example |
 |---|---|---|
-| `new` | JSONファイルの初期化 | `ekaki new beer.json 64x64` |
-| `view` | 指定フレームの表示 | `ekaki view beer.json --frame 0` |
-| `play` | アニメーションの再生 | `ekaki play beer.json --loop` |
-| `info` | メタデータの表示 | `ekaki info beer.json` |
-| `validate` | ファイルの妥当性検証 | `ekaki validate beer.json` |
-| `import` | PNG・GIFからJSONへの変換 | `ekaki import beer.gif beer.json` |
-| `export` | JSONからPNG・GIF・ANSIへの変換 | `ekaki export beer.json beer.gif` |
+| `new` | JSONファイルの初期化 | `ekaki new lager.json 64x64` |
+| `view` | 指定フレームの表示 | `ekaki view lager.json --frame 0` |
+| `play` | アニメーションの再生 | `ekaki play lager.json --loop` |
+| `info` | メタデータの表示 | `ekaki info lager.json` |
+| `validate` | ファイルの妥当性検証 | `ekaki validate lager.json` |
+| `import` | PNG・GIFからJSONへの変換 | `ekaki import lager.gif lager.json` |
+| `export` | JSONからPNG・GIF・ANSIへの変換 | `ekaki export lager.json lager.gif` |
 
 ### Options
 
@@ -159,10 +159,10 @@ JSONを使用する。ファイル全体で共通のカラーパレットを持�
 
 ## Initial Goal
 
-`examples/beer.json` としてビールを注ぐアニメーションを作成し、以下の操作を実現する。
+`examples/lager.json` としてビールを注ぐアニメーションを作成し、以下の操作を実現する。
 
 ```bash
-ekaki play examples/beer.json --loop
-ekaki play examples/beer.json --watch
-ekaki export examples/beer.json beer.gif
+ekaki play examples/lager.json --loop
+ekaki play examples/lager.json --watch
+ekaki export examples/lager.json lager.gif
 ```
