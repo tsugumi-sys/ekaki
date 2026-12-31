@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    if: github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      stable: ${{ steps.tag.outputs.stable }}
+    steps:
+      - name: Check release tag
+        id: tag
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "stable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping packaging. Expected a vMAJOR.MINOR.PATCH tag." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  check:
+    needs: version
+    if: needs.version.outputs.stable == 'true'
+    uses: ./.github/workflows/go.yml
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build archives, checksums and Homebrew formula
+        run: bash scripts/package-release.sh "$GITHUB_REF_NAME"
+
+      - name: Verify checksums, formula syntax and native binary
+        run: |
+          cd "dist/$GITHUB_REF_NAME"
+          shasum -a 256 -c checksums.txt
+          ruby -c ekaki.rb
+          tar -xzf "ekaki_${GITHUB_REF_NAME#v}_$(go env GOOS)_$(go env GOARCH).tar.gz" ekaki
+          test "$(./ekaki --version)" = "ekaki $GITHUB_REF_NAME"
+          ./ekaki --help
+
+      - name: Upload assets to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "dist/$GITHUB_REF_NAME"
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            ./ekaki_*.tar.gz checksums.txt ekaki.rb
+
+  homebrew:
+    needs: release
+    if: github.repository == 'tsugumi-sys/ekaki'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      UPDATE_TAP: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
+    steps:
+      - name: Report manual update
+        if: env.UPDATE_TAP != 'true'
+        run: echo "Homebrew auto-update is off. Copy ekaki.rb from the release into the tap." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check out the Homebrew tap
+        if: env.UPDATE_TAP == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: tsugumi-sys/homebrew-tap
+          ref: main
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      - name: Update the published formula
+        if: env.UPDATE_TAP == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          if [[ -f Formula/ekaki.rb ]]; then
+            current=$(awk -F'"' '/^  version "/ {print $2; exit}' Formula/ekaki.rb)
+            if [[ "$current" == "$(printf '%s\n' "$version" "$current" | sort -V | tail -n 1)" ]]; then
+              echo "The tap already contains ekaki $current."
+              exit 0
+            fi
+          fi
+          mkdir -p Formula
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern ekaki.rb --dir Formula --clobber
+          git add -- Formula/ekaki.rb
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update ekaki to $version" -- Formula/ekaki.rb
+          git push origin HEAD:main
