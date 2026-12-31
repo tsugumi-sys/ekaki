@@ -19,7 +19,7 @@ type screen struct {
 }
 
 func colorAt(img canvas.Canvas, x, y int) vec {
-	p := img.Pixels[y*width+x]
+	p := img.Pixels[y*img.Width+x]
 	return vec{float64(p.R), float64(p.G), float64(p.B)}
 }
 

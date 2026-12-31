@@ -1,14 +1,16 @@
-// Command render turns the three chase studies into a looping pixel animation.
-// From the repository root, keep the JSON at the native resolution and
-// double each pixel for the README. FFmpeg stores only changed regions.
+// Command render animates a bigfin reef squid hunting a horse mackerel.
+// Run from the repository root. Keep the JSON at the native resolution
+// and double each pixel for the README. FFmpeg stores only changed regions.
 //
 //	d=$(mktemp -d)
 //	filter='split[in][p];[p]palettegen[pal];[in][pal]paletteuse=dither=none:diff_mode=rectangle'
 //	go run ./examples/aoriika/render -scale 1 -out "$d"
-//	ffmpeg -i "$d/aoriika.gif" -filter_complex "$filter" -loop 0 "$d/native.gif"
-//	go run ./cmd/ekaki import "$d/native.gif" examples/aoriika.json
-//	go run ./cmd/ekaki export examples/aoriika.json "$d/large.gif" --scale 2
-//	ffmpeg -i "$d/large.gif" -filter_complex "$filter" -loop 0 examples/aoriika.gif
+//	go run ./examples/aoriika/render -original -scale 1 -out "$d"
+//	for name in aoriika aoriika-original; do
+//	    ffmpeg -i "$d/$name.gif" -filter_complex "$filter" -loop 0 "$d/$name-native.gif"
+//	    go run ./cmd/ekaki import "$d/$name-native.gif" "examples/$name.json"
+//	    ffmpeg -i "$d/$name.gif" -filter_complex "scale=iw*2:ih*2:flags=neighbor,$filter" -loop 0 "examples/$name.gif"
+//	done
 package main
 
 import (
@@ -32,6 +34,7 @@ import (
 type scene struct {
 	sea, fish, squid canvas.Canvas
 	enter            bool
+	realistic        bool
 }
 
 func readScene(file string) (scene, error) {
@@ -87,6 +90,9 @@ func (r scene) frame(t float64) canvas.Canvas {
 	s := screen{make([]canvas.Pixel, stride*height*samples), make([]float64, stride*height*samples)}
 	for i := range s.depth {
 		s.depth[i] = farPlane
+	}
+	if r.realistic {
+		return r.dive(s, q)
 	}
 	s.body(q, r.squid)
 	s.arms(q)
@@ -159,13 +165,22 @@ func must(err error) {
 }
 
 func main() {
-	studies := flag.String("studies", "examples/aoriika/chase/keyframes.json", "input color studies")
+	studies := flag.String("studies", "examples/aoriika/chase/keyframes.json", "input color studies for -original")
 	out := flag.String("out", "examples", "output directory")
 	scale := flag.Int("scale", 2, "integer GIF scale")
 	poses := flag.Bool("poses", false, "only write preview PNGs")
 	enter := flag.Bool("enter", true, "let the fish appear before the squid enters from the upper right")
+	original := flag.Bool("original", false, "render the previous version as aoriika-original.gif")
 	flag.Parse()
-	r, err := readScene(*studies)
+	var r scene
+	var err error
+	name := "aoriika"
+	if *original {
+		name += "-original"
+		r, err = readScene(*studies)
+	} else {
+		r, err = readReef("examples/aoriika/realistic")
+	}
 	must(err)
 	r.enter = *enter
 	must(os.MkdirAll(*out, 0755))
@@ -184,7 +199,7 @@ func main() {
 	for i, f := range a.Frames {
 		a.Frames[i].Canvas = f.Canvas.Render(*scale, nil)
 	}
-	f, err := os.Create(filepath.Join(*out, "aoriika.gif"))
+	f, err := os.Create(filepath.Join(*out, name+".gif"))
 	must(err)
 	must(gif.EncodeShared(f, a))
 	must(f.Close())

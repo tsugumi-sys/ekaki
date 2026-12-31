@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="examples/lager.gif"><img src="examples/lager.gif" width="49%" alt="Pixel art of beer pouring into a glass"></a>
-  <a href="examples/aoriika.gif"><img src="examples/aoriika.gif" width="49%" alt="Pixel art of a bigfin reef squid catching a Japanese horse mackerel"></a>
+  <a href="examples/aoriika.gif"><img src="examples/aoriika.gif" width="49%" alt="A bigfin reef squid catching a Japanese horse mackerel"></a>
 </p>
 
 Define pixel art and animations in JSON. Preview them in your terminal or export them as GIFs.

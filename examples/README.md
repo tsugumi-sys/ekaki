@@ -8,9 +8,9 @@
 
 ## Aoriika
 
-![Pixel art of a bigfin reef squid catching a Japanese horse mackerel](aoriika.gif)
+![A bigfin reef squid catching a Japanese horse mackerel](aoriika.gif)
 
-[JSON frames](aoriika.json) · [Go renderer](aoriika/render/)
+[JSON frames](aoriika.json) · [Go renderer](aoriika/render/) · [Original GIF](aoriika-original.gif)
 
 ## License
 
