@@ -1,0 +1,192 @@
+// Command render turns the three chase studies into a looping pixel animation.
+// From the repository root, keep the JSON at the native resolution and
+// double each pixel for the README. FFmpeg stores only changed regions.
+//
+//	d=$(mktemp -d)
+//	filter='split[in][p];[p]palettegen[pal];[in][pal]paletteuse=dither=none:diff_mode=rectangle'
+//	go run ./examples/aoriika/render -scale 1 -out "$d"
+//	ffmpeg -i "$d/aoriika.gif" -filter_complex "$filter" -loop 0 "$d/native.gif"
+//	go run ./cmd/ekaki import "$d/native.gif" examples/aoriika.json
+//	go run ./cmd/ekaki export examples/aoriika.json "$d/large.gif" --scale 2
+//	ffmpeg -i "$d/large.gif" -filter_complex "$filter" -loop 0 examples/aoriika.gif
+package main
+
+import (
+	"flag"
+	"fmt"
+	"log"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sync"
+	"time"
+
+	"ekaki/internal/animation"
+	"ekaki/internal/canvas"
+	"ekaki/internal/codec/gif"
+	"ekaki/internal/codec/json"
+	"ekaki/internal/codec/png"
+)
+
+type scene struct {
+	sea, fish, squid canvas.Canvas
+	enter            bool
+}
+
+func readScene(file string) (scene, error) {
+	f, err := os.Open(file)
+	if err != nil {
+		return scene{}, err
+	}
+	defer f.Close()
+	a, err := json.Decode(f)
+	if err != nil {
+		return scene{}, err
+	}
+	if len(a.Frames) != 3 || a.Frames[0].Canvas.Width != width || a.Frames[0].Canvas.Height != height {
+		return scene{}, fmt.Errorf("expected three %dx%d studies", width, height)
+	}
+	ocean := a.Frames[0].Canvas
+	// Extend the clear water through the animal's original position. Keep
+	// the light shafts, reef and kelp stationary throughout the loop.
+	for y := 10; y < 148; y++ {
+		for x := 153; x < width; x++ {
+			alpha := ease(153, 187, float64(x)) * ease(148, 123, float64(y)) * ease(10, 22, float64(y))
+			c := colorAt(ocean, x, y)
+			water := vec{1, 43, 84}.blend(vec{0, 55, 99}, float64(y)/130)
+			ocean.Pixels[y*width+x] = pixel(c.blend(water, alpha))
+		}
+	}
+	return scene{sea: ocean, fish: a.Frames[1].Canvas, squid: a.Frames[2].Canvas}, nil
+}
+
+func (r scene) water(t float64) canvas.Canvas {
+	bg := canvas.New(width, height)
+	copy(bg.Pixels, r.sea.Pixels)
+	for y := 0; y < 110; y++ {
+		for x := 0; x < 180; x++ {
+			v := float64(x) - float64(y)*.75
+			light := 1 + .098*math.Sin(v*.11+tau*3*t/period)*ease(104, 16, float64(y))
+			if bg.Pixels[y*width+x].G > 94 {
+				bg.Pixels[y*width+x] = pixel(colorAt(r.sea, x, y).mul(light))
+			}
+		}
+	}
+	for i := range 38 {
+		phase := tau*t/period + float64(i)*5.74
+		x := (i*149 + int(8*math.Cos(phase)) + width) % width
+		y := (i*43 + int(12*math.Sin(phase)) + height) % height
+		bg.Pixels[y*width+x] = pixel(colorAt(bg, x, y).blend(vec{125, 220, 221}, .35+.23*math.Cos(phase)))
+	}
+	return bg
+}
+
+func (r scene) frame(t float64) canvas.Canvas {
+	q := motion(t, r.enter)
+	s := screen{make([]canvas.Pixel, stride*height*samples), make([]float64, stride*height*samples)}
+	for i := range s.depth {
+		s.depth[i] = farPlane
+	}
+	s.body(q, r.squid)
+	s.arms(q)
+	s.mackerel(q, r.fish)
+	s.tentacles(q)
+	img := s.finish(r.water(t))
+	notice(img, q)
+	return img
+}
+
+// Three short rays above the eye, just before the arms line up. Draw on
+// the native pixel grid so the one-pixel white border stays crisp.
+func notice(img canvas.Canvas, q shot) {
+	t := q.t - q.noticeAt
+	grow := ease(0, .12, t) * ease(.52, .40, t)
+	if grow == 0 {
+		return
+	}
+	cx, cy := int(math.Round(q.squid.origin.x))-7, int(math.Round(q.squid.origin.y))-10
+	for i, angle := range []float64{.32, .78, 1.24} {
+		s, c := math.Sincos(angle)
+		length := 15 * grow
+		if i == 1 {
+			length += 3 * grow
+		}
+		for y := 0; y <= 40; y++ {
+			for x := 0; x <= 40; x++ {
+				d := float64(x)*c + float64(y)*s - 17
+				w := math.Abs(float64(y)*c - float64(x)*s)
+				r := 1.1 + 1.6*unit(d/length)
+				edge := math.Max(w-r, math.Max(-d, d-length))
+				if edge > 1.25 {
+					continue
+				}
+				color := vec{255, 254, 243}
+				if edge <= 0 {
+					color = vec{255, 214, 14}
+				}
+				img.Pixels[(cy-y)*width+cx-x] = pixel(color)
+			}
+		}
+	}
+}
+
+func (r scene) sequence() animation.Animation {
+	a := animation.Animation{Frames: make([]animation.Frame, frames)}
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), 5) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				a.Frames[i] = animation.Frame{Canvas: r.frame(float64(i) / fps), Duration: time.Second / fps}
+			}
+		}()
+	}
+	for i := range frames {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+	return a
+}
+
+func must(err error) {
+	if err != nil {
+		log.Fatal(err)
+	}
+}
+
+func main() {
+	studies := flag.String("studies", "examples/aoriika/chase/keyframes.json", "input color studies")
+	out := flag.String("out", "examples", "output directory")
+	scale := flag.Int("scale", 2, "integer GIF scale")
+	poses := flag.Bool("poses", false, "only write preview PNGs")
+	enter := flag.Bool("enter", true, "let the fish appear before the squid enters from the upper right")
+	flag.Parse()
+	r, err := readScene(*studies)
+	must(err)
+	r.enter = *enter
+	must(os.MkdirAll(*out, 0755))
+	if *poses {
+		must(canvas.CheckSize(width, height, 1, *scale))
+		for _, i := range []int{0, 12, 16, 22, 33, 46, 52, 58, 70, 87, 89, 90, 91, 92, 93, 97, 108, frames - 1} {
+			f, err := os.Create(filepath.Join(*out, fmt.Sprintf("frame%03d.png", i)))
+			must(err)
+			must(png.Encode(f, r.frame(float64(i)/fps).Render(*scale, nil)))
+			must(f.Close())
+		}
+		return
+	}
+	must(canvas.CheckSize(width, height, frames, *scale))
+	a := r.sequence()
+	for i, f := range a.Frames {
+		a.Frames[i].Canvas = f.Canvas.Render(*scale, nil)
+	}
+	f, err := os.Create(filepath.Join(*out, "aoriika.gif"))
+	must(err)
+	must(gif.EncodeShared(f, a))
+	must(f.Close())
+	fmt.Printf("%d frames, %d fps, %.2fs\n", frames, fps, period)
+}

@@ -1,6 +1,9 @@
 # ekaki
 
-![Pixel art animation of a beer being poured into a glass](examples/lager.gif)
+<p align="center">
+  <a href="examples/lager.gif"><img src="examples/lager.gif" width="49%" alt="Pixel art of beer pouring into a glass"></a>
+  <a href="examples/aoriika.gif"><img src="examples/aoriika.gif" width="49%" alt="Pixel art of a bigfin reef squid catching a Japanese horse mackerel"></a>
+</p>
 
 Define pixel art and animations in JSON. Preview them in your terminal or export them as GIFs.
 
@@ -52,7 +55,8 @@ ekaki export dot.json dot.png --frame 0 --scale 8
 | `ekaki validate dot.json` | Check the JSON for errors. |
 | `ekaki info dot.json` | Show dimensions, frame count, duration, and color count. |
 | `ekaki view dot.json --frame 1 --scale 8` | Preview the second frame. |
-| `ekaki play examples/lager.gif --loop` | Play the demo from the repository. |
+| `ekaki play examples/lager.gif --loop` | Play the beer animation. [JSON frames](examples/lager.json) |
+| `ekaki play examples/aoriika.gif --loop` | Play the squid animation. [JSON frames](examples/aoriika.json) |
 
 ## License
 
