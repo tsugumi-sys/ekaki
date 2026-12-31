@@ -11,12 +11,14 @@ version=${tag#v}
 repo="https://github.com/${GITHUB_REPOSITORY:-tsugumi-sys/ekaki}"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+cp LICENSE NOTICE "$work/"
 
 cat > "$work/ekaki.rb" <<EOF
 class Ekaki < Formula
   desc "Render pixel art from JSON in the terminal or as a GIF"
   homepage "$repo"
   version "$version"
+  license "MIT"
 EOF
 
 for os in darwin linux; do
@@ -27,7 +29,7 @@ for os in darwin linux; do
   for arch in arm64 amd64; do
     archive="ekaki_${version}_${os}_${arch}.tar.gz"
     CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=$tag" -o "$work/ekaki" ./cmd/ekaki
-    COPYFILE_DISABLE=1 tar -czf "$work/$archive" -C "$work" ekaki
+    COPYFILE_DISABLE=1 tar -czf "$work/$archive" -C "$work" ekaki LICENSE NOTICE
     hash=$(shasum -a 256 "$work/$archive")
     hash=${hash%% *}
     printf '%s  %s\n' "$hash" "$archive" >> "$work/checksums.txt"
@@ -48,6 +50,7 @@ cat >> "$work/ekaki.rb" <<'EOF'
 
   def install
     bin.install "ekaki"
+    prefix.install "LICENSE", "NOTICE"
   end
 
   test do

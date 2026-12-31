@@ -52,7 +52,9 @@ jobs:
           cd "dist/$GITHUB_REF_NAME"
           shasum -a 256 -c checksums.txt
           ruby -c ekaki.rb
-          tar -xzf "ekaki_${GITHUB_REF_NAME#v}_$(go env GOOS)_$(go env GOARCH).tar.gz" ekaki
+          tar -xzf "ekaki_${GITHUB_REF_NAME#v}_$(go env GOOS)_$(go env GOARCH).tar.gz" ekaki LICENSE NOTICE
+          cmp LICENSE ../../LICENSE
+          cmp NOTICE ../../NOTICE
           test "$(./ekaki --version)" = "ekaki $GITHUB_REF_NAME"
           ./ekaki --help
 

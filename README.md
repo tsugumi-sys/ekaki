@@ -53,3 +53,9 @@ ekaki export dot.json dot.png --frame 0 --scale 8
 | `ekaki info dot.json` | Show dimensions, frame count, duration, and color count. |
 | `ekaki view dot.json --frame 1 --scale 8` | Preview the second frame. |
 | `ekaki play examples/lager.gif --loop` | Play the demo from the repository. |
+
+## License
+
+The source code, including the example renderers, is licensed under the [MIT License](LICENSE).
+
+The GIF, PNG, MP4, and JSON files under [`examples/`](examples/) are released under [CC0 1.0](examples/LICENSE-CC0.txt). You can use, modify, and share them for free, even commercially. No attribution required.
