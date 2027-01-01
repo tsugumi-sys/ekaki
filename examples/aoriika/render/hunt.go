@@ -5,6 +5,10 @@ import "math"
 // The short arms trail separately, gather into a point while tracking,
 // then peel apart as the two stalks pass between them.
 func (r scene) crown(s screen, q shot, open float64) {
+	r.drawCrown(s, q, open, pose{}, 0)
+}
+
+func (r scene) drawCrown(s screen, q shot, open float64, j pose, grip float64) {
 	relax := 1 - q.aim
 	for i := range 8 {
 		a := tau * (float64(i) + .14) / 8
@@ -15,9 +19,22 @@ func (r scene) crown(s screen, q shot, open float64) {
 		p1 := q.squid.at(-33, 11*side, 13*near)
 		p2 := q.squid.at(-length+6, side*(5+26*relax+22*open)+curl*relax*6, near*12)
 		end := q.squid.at(-length, side*(1.4+20*relax+16*open)+curl*(relax*10+open*6), near*(4+open*9))
+		if grip > 0 {
+			// Pass four arms behind the lure and four in front. Spread
+			// the tips along the flanks and curl them under the belly.
+			x, z := 3+17*side, math.Copysign(1, near)
+			p1 = p1.blend(q.squid.at(-29, 15*side, z*13), grip)
+			p2 = p2.blend(j.at(x-5, -3, z*16), grip)
+			end = end.blend(j.at(x-2+3*curl, 10+3*near, z*2), grip)
+			if q.t > hookSet {
+				slip := ease(hookSet, hooked, q.t)
+				a1, a2, tip := liftedArm(q, j, start, side, near, curl)
+				p1, p2, end = p1.blend(a1, slip), p2.blend(a2, slip), end.blend(tip, slip)
+			}
+		}
 		s.tube(92, func(u float64) vec {
 			bend := math.Sin(u*8-3*q.t+a) * u * u * (relax*4 + open*1.9)
-			return bezier(start, p1, p2, end, u).add(q.squid.normal.mul(bend))
+			return bezier(start, p1, p2, end, u).add(q.squid.normal.mul(bend * (1 - grip)))
 		}, func(u float64) float64 {
 			return q.squid.size * (.24 + 5.45*(1-u)*(.95+.82*u))
 		}, func(u, v float64) vec {
@@ -40,31 +57,35 @@ func (s screen) strike(q shot) {
 		return
 	}
 	for _, side := range []float64{-1, 1} {
-		root := q.squid.at(-13, side*2, side*2)
 		// The far club disappears behind the fish and the near club
 		// curls around its flank just behind the gill cover.
 		end := q.fish.at(6-3*side, 7*side-3, side*12)
-		spring := math.Sin((q.t-hit)*22) * ease(hit+.48, hit, q.t)
-		sag := 3.7 * ease(hit, hit+.42, q.t)
-		a := root.blend(end, .37).add(q.squid.normal.mul(2.6*side + 3*spring + sag))
-		b := root.blend(end, .83).add(q.squid.normal.mul(3.5*side - 6*spring + sag))
-		b.z += 12 * side
-		s.tube(200, func(u float64) vec {
-			return bezier(root, a, b, end, u)
-		}, func(u float64) float64 {
-			club := ease(.863, .974, u) * dome(max(0, (u-.975)/.025))
-			return q.squid.size * (1.46 + .83*ease(.53, .17, u) + 2.73*club)
-		}, func(u, v float64) vec {
-			c := vec{65, 99, 134}.blend(vec{245, 238, 232}, dome(v)*(.82+.15*v))
-			c = c.add(vec{46, 63, 77}.mul(ease(.45, .03, math.Abs(v-.42))))
-			if u > .9 {
-				c = c.blend(vec{245, 233, 216}, .53)
-				d := math.Hypot(2*math.Abs(v)-.72, math.Sin(u*164+v*2))
-				c = c.mul(1 - .28*ease(.72, .19, d))
-			}
-			return c.mul(.96 + side*.08)
-		})
+		s.feedingArm(q.squid, side, end, q.t-hit)
 	}
+}
+
+func (s screen) feedingArm(p pose, side float64, end vec, elapsed float64) {
+	root := p.at(-13, side*2, side*2)
+	spring := math.Sin(elapsed*22) * ease(.48, 0, elapsed)
+	sag := 3.7 * ease(0, .42, elapsed)
+	a := root.blend(end, .37).add(p.normal.mul(2.6*side + 3*spring + sag))
+	b := root.blend(end, .83).add(p.normal.mul(3.5*side - 6*spring + sag))
+	b.z += 12 * side
+	s.tube(200, func(u float64) vec {
+		return bezier(root, a, b, end, u)
+	}, func(u float64) float64 {
+		club := ease(.863, .974, u) * dome(max(0, (u-.975)/.025))
+		return p.size * (1.46 + .83*ease(.53, .17, u) + 2.73*club)
+	}, func(u, v float64) vec {
+		c := vec{65, 99, 134}.blend(vec{245, 238, 232}, dome(v)*(.82+.15*v))
+		c = c.add(vec{46, 63, 77}.mul(ease(.45, .03, math.Abs(v-.42))))
+		if u > .9 {
+			c = c.blend(vec{245, 233, 216}, .53)
+			d := math.Hypot(2*math.Abs(v)-.72, math.Sin(u*164+v*2))
+			c = c.mul(1 - .28*ease(.72, .19, d))
+		}
+		return c.mul(.96 + side*.08)
+	})
 }
 
 func (r scene) aji(s screen, q shot) {

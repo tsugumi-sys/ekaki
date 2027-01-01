@@ -4,6 +4,7 @@
 | :---: | --- | --- |
 | ![Beer pouring into a glass](lager.gif) | `ラガービール` `注ぐ`<br>`Lager beer` `Pouring` | [JSON](lager.json) · [GIF](lager.gif) · [MP4](lager.mp4) · [Go renderer](lager/render/) |
 | ![A bigfin reef squid catching a Japanese horse mackerel](aoriika.gif) | `アオリイカ` `アジ` `捕食` `リアル`<br>`Bigfin reef squid` `Japanese horse mackerel` `Hunting` `Realistic` | [JSON](aoriika.json) · [GIF](aoriika.gif) · [Go renderer](aoriika/render/) |
+| ![A bigfin reef squid grabs a sinking jig and is pulled upward as the angler sets the hook](aoriika-egi.gif) | `アオリイカ` `エギング` `二段しゃくり` `フォール` `触腕` `アワセ`<br>`Bigfin reef squid` `Squid jig` `Double lift` `Sinking` `Tentacle strike` `Hookset` | [JSON](aoriika-egi.json) · [GIF](aoriika-egi.gif) · [Go renderer](aoriika/render/) |
 | ![Original squid animation](aoriika-original.gif) | `アオリイカ` `アジ` `捕食` `オリジナル`<br>`Bigfin reef squid` `Japanese horse mackerel` `Hunting` `Original` | [JSON](aoriika-original.json) · [GIF](aoriika-original.gif) · [Go renderer](aoriika/render/) |
 | ![Squid at rest](assets/characters/aoriika/idle.gif) | `アオリイカ` `待機`<br>`Bigfin reef squid` `Idle` | [JSON](assets/characters/aoriika/idle.json) · [GIF](assets/characters/aoriika/idle.gif) · [PNG](assets/characters/aoriika/idle.png) |
 | ![Swimming squid](assets/characters/aoriika/swim.gif) | `アオリイカ` `泳ぎ`<br>`Bigfin reef squid` `Swimming` | [JSON](assets/characters/aoriika/swim.json) · [GIF](assets/characters/aoriika/swim.gif) · [PNG](assets/characters/aoriika/swim.png) |

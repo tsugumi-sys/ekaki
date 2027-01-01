@@ -1,4 +1,5 @@
-// Command render animates a bigfin reef squid hunting a horse mackerel.
+// Command render animates a bigfin reef squid hunting a horse mackerel
+// or chasing a shrimp-shaped fishing jig.
 // Run from the repository root. Keep the JSON at the native resolution
 // and double each pixel for the README. FFmpeg stores only changed regions.
 //
@@ -6,7 +7,8 @@
 //	filter='split[in][p];[p]palettegen[pal];[in][pal]paletteuse=dither=none:diff_mode=rectangle'
 //	go run ./examples/aoriika/render -scale 1 -out "$d"
 //	go run ./examples/aoriika/render -original -scale 1 -out "$d"
-//	for name in aoriika aoriika-original; do
+//	go run ./examples/aoriika/render -egi -scale 1 -out "$d"
+//	for name in aoriika aoriika-original aoriika-egi; do
 //	    ffmpeg -i "$d/$name.gif" -filter_complex "$filter" -loop 0 "$d/$name-native.gif"
 //	    go run ./cmd/ekaki import "$d/$name-native.gif" "examples/$name.json"
 //	    ffmpeg -i "$d/$name.gif" -filter_complex "scale=iw*2:ih*2:flags=neighbor,$filter" -loop 0 "examples/$name.gif"
@@ -35,6 +37,7 @@ type scene struct {
 	sea, fish, squid canvas.Canvas
 	enter            bool
 	realistic        bool
+	egi              bool
 }
 
 func readScene(file string) (scene, error) {
@@ -86,6 +89,9 @@ func (r scene) water(t float64) canvas.Canvas {
 }
 
 func (r scene) frame(t float64) canvas.Canvas {
+	if r.egi {
+		return r.jigChase(t)
+	}
 	q := motion(t, r.enter)
 	s := newScreen()
 	if r.realistic {
@@ -134,8 +140,8 @@ func notice(img canvas.Canvas, q shot) {
 	}
 }
 
-func (r scene) sequence() animation.Animation {
-	a := animation.Animation{Frames: make([]animation.Frame, frames)}
+func (r scene) sequence(count int) animation.Animation {
+	a := animation.Animation{Frames: make([]animation.Frame, count)}
 	jobs := make(chan int)
 	var wg sync.WaitGroup
 	for range min(runtime.GOMAXPROCS(0), 5) {
@@ -147,7 +153,7 @@ func (r scene) sequence() animation.Animation {
 			}
 		}()
 	}
-	for i := range frames {
+	for i := range count {
 		jobs <- i
 	}
 	close(jobs)
@@ -168,8 +174,12 @@ func main() {
 	poses := flag.Bool("poses", false, "only write preview PNGs")
 	enter := flag.Bool("enter", true, "let the fish appear before the squid enters from the upper right")
 	original := flag.Bool("original", false, "render the previous version as aoriika-original.gif")
+	egi := flag.Bool("egi", false, "render the squid chasing a darting jig as aoriika-egi.gif")
 	assets := flag.Bool("assets", false, "write standalone sprites and background under OUT/assets")
 	flag.Parse()
+	if *egi && (*original || *assets) {
+		log.Fatal("-egi cannot be combined with -original or -assets")
+	}
 	if *assets {
 		r, err := readReef("examples/aoriika/realistic")
 		must(err)
@@ -186,11 +196,21 @@ func main() {
 		r, err = readReef("examples/aoriika/realistic")
 	}
 	must(err)
+	count := frames
+	if *egi {
+		name += "-egi"
+		r.egi = true
+		count = jigFrames
+	}
 	r.enter = *enter
 	must(os.MkdirAll(*out, 0755))
 	if *poses {
 		must(canvas.CheckSize(width, height, 1, *scale))
-		for _, i := range []int{0, 12, 16, 22, 33, 46, 52, 58, 70, 87, 89, 90, 91, 92, 93, 97, 108, frames - 1} {
+		stills := []int{0, 12, 16, 22, 33, 46, 52, 58, 70, 87, 89, 90, 91, 92, 93, 97, 108, count - 1}
+		if r.egi {
+			stills = []int{0, 11, 21, 32, 45, 70, 81, 93, 108, 125, 128, 130, 134, 140, 146, 152, 158, count - 1}
+		}
+		for _, i := range stills {
 			f, err := os.Create(filepath.Join(*out, fmt.Sprintf("frame%03d.png", i)))
 			must(err)
 			must(png.Encode(f, r.frame(float64(i)/fps).Render(*scale, nil)))
@@ -198,8 +218,8 @@ func main() {
 		}
 		return
 	}
-	must(canvas.CheckSize(width, height, frames, *scale))
-	a := r.sequence()
+	must(canvas.CheckSize(width, height, count, *scale))
+	a := r.sequence(count)
 	for i, f := range a.Frames {
 		a.Frames[i].Canvas = f.Canvas.Render(*scale, nil)
 	}
@@ -207,5 +227,5 @@ func main() {
 	must(err)
 	must(gif.EncodeShared(f, a))
 	must(f.Close())
-	fmt.Printf("%d frames, %d fps, %.2fs\n", frames, fps, period)
+	fmt.Printf("%d frames, %d fps, %.2fs\n", count, fps, float64(count)/fps)
 }
