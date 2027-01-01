@@ -27,6 +27,7 @@ func (r scene) assets() []asset {
 	return []asset{
 		{"characters/aoriika/idle", 50, 0, r.idle},
 		{"characters/aoriika/swim", 30, 0, r.swim},
+		{"characters/aoriika/hover", 100, 0, hover},
 		{"characters/aoriika/hunt", 40, 16, r.hunt},
 		{"characters/aji/swim", 25, 0, r.fishStroke},
 		{"backgrounds/ocean", 1, 0, func(float64) canvas.Canvas {
