@@ -13,6 +13,12 @@
     "swimming"
   ],
   "privacyStatus": "public",
-  "uploaded": false,
-  "uploads": []
+  "uploaded": true,
+  "uploads": [
+    {
+      "videoId": "hXQDBmmm0RU",
+      "uploadedAt": "2027-01-01T08:07:46Z",
+      "sourceSha256": "5189b938d189c0f2d0933eaeb4cce3f840e769ccf10f0dea33c3c8c549c84b8a"
+    }
+  ]
 }
