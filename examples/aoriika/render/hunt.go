@@ -4,9 +4,8 @@ import "math"
 
 // The short arms trail separately, gather into a point while tracking,
 // then peel apart as the two stalks pass between them.
-func (r scene) crown(s screen, q shot) {
+func (r scene) crown(s screen, q shot, open float64) {
 	relax := 1 - q.aim
-	open := ease(fire-.08, hit+.04, q.t)
 	for i := range 8 {
 		a := tau * (float64(i) + .14) / 8
 		near, side := math.Sincos(a)

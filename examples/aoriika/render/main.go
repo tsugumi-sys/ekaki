@@ -87,10 +87,7 @@ func (r scene) water(t float64) canvas.Canvas {
 
 func (r scene) frame(t float64) canvas.Canvas {
 	q := motion(t, r.enter)
-	s := screen{make([]canvas.Pixel, stride*height*samples), make([]float64, stride*height*samples)}
-	for i := range s.depth {
-		s.depth[i] = farPlane
-	}
+	s := newScreen()
 	if r.realistic {
 		return r.dive(s, q)
 	}
@@ -171,7 +168,14 @@ func main() {
 	poses := flag.Bool("poses", false, "only write preview PNGs")
 	enter := flag.Bool("enter", true, "let the fish appear before the squid enters from the upper right")
 	original := flag.Bool("original", false, "render the previous version as aoriika-original.gif")
+	assets := flag.Bool("assets", false, "write standalone sprites and background under OUT/assets")
 	flag.Parse()
+	if *assets {
+		r, err := readReef("examples/aoriika/realistic")
+		must(err)
+		must(r.writeAssets(filepath.Join(*out, "assets")))
+		return
+	}
 	var r scene
 	var err error
 	name := "aoriika"

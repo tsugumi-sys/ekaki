@@ -18,6 +18,14 @@ type screen struct {
 	depth  []float64
 }
 
+func newScreen() screen {
+	s := screen{make([]canvas.Pixel, stride*height*samples), make([]float64, stride*height*samples)}
+	for i := range s.depth {
+		s.depth[i] = farPlane
+	}
+	return s
+}
+
 func colorAt(img canvas.Canvas, x, y int) vec {
 	p := img.Pixels[y*img.Width+x]
 	return vec{float64(p.R), float64(p.G), float64(p.B)}

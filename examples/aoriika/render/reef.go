@@ -48,7 +48,7 @@ func (r scene) dive(s screen, q shot) canvas.Canvas {
 	}
 	r.finWaves(s, q)
 	r.mantle(s, q)
-	r.crown(s, q)
+	r.crown(s, q, ease(fire-.08, hit+.04, q.t))
 	r.aji(s, q)
 	s.strike(q)
 	// Resolve the light and textures onto the same pixel grid as the original.
@@ -95,10 +95,12 @@ func flecks(x, y float64) float64 {
 	return ease(.036, 0, dx*dx+dy*dy) * unit(.56+math.Sin(h))
 }
 
+const finRate = .62
+
 func (r scene) finWaves(s screen, q shot) {
 	for _, side := range []float64{-1, 1} {
 		s.surface(272, 92, func(u, v float64) vertex {
-			phase := tau*(1.78*u-.62*q.t-.16*v) + side*.61
+			phase := tau*(1.78*u-finRate*q.t-.16*v) + side*.61
 			wave, roll := math.Sincos(phase)
 			falloff := dome(max(0, (u-.70)/.30))
 			fan := (18 + 34*dome((u-.51)/.53)) * falloff
