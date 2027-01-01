@@ -1,21 +1,10 @@
-# Animation examples
-
-## Lager
-
-![Pixel art of beer pouring into a glass](lager.gif)
-
-[JSON frames](lager.json) · [Go renderer](lager/render/) · [MP4](lager.mp4)
-
-## Aoriika
-
-![A bigfin reef squid catching a Japanese horse mackerel](aoriika.gif)
-
-[JSON frames](aoriika.json) · [Go renderer](aoriika/render/) · [Original GIF](aoriika-original.gif)
-
-## Reusable ocean assets
+# Examples
 
 | Preview | Files |
 | :---: | --- |
+| ![Beer pouring into a glass](lager.gif) | [JSON](lager.json) · [GIF](lager.gif) · [MP4](lager.mp4) · [Go renderer](lager/render/) |
+| ![A bigfin reef squid catching a Japanese horse mackerel](aoriika.gif) | [JSON](aoriika.json) · [GIF](aoriika.gif) · [Go renderer](aoriika/render/) |
+| ![Original squid animation](aoriika-original.gif) | [JSON](aoriika-original.json) · [GIF](aoriika-original.gif) · [Go renderer](aoriika/render/) |
 | ![Squid at rest](assets/characters/aoriika/idle.gif) | [JSON](assets/characters/aoriika/idle.json) · [GIF](assets/characters/aoriika/idle.gif) · [PNG](assets/characters/aoriika/idle.png) |
 | ![Swimming squid](assets/characters/aoriika/swim.gif) | [JSON](assets/characters/aoriika/swim.json) · [GIF](assets/characters/aoriika/swim.gif) · [PNG](assets/characters/aoriika/swim.png) |
 | ![Squid extending its tentacles](assets/characters/aoriika/hunt.gif) | [JSON](assets/characters/aoriika/hunt.json) · [GIF](assets/characters/aoriika/hunt.gif) · [PNG](assets/characters/aoriika/hunt.png) |
